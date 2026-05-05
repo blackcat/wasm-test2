@@ -1,0 +1,1 @@
+module wasm-test2
