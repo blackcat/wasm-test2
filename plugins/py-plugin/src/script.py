@@ -1,3 +1,5 @@
 def run(x, y):
     s = add(x, y)
-    return add(s, s)
+    msg = host_hello()
+    char_sum = sum(ord(c) for c in msg)
+    return add(s, s) + char_sum

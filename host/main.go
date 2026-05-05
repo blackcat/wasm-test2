@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/tetratelabs/wazero"
+	"github.com/tetratelabs/wazero/api"
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 )
 
@@ -29,6 +30,19 @@ func main() {
 	defer rt.Close(ctx)
 
 	wasi_snapshot_preview1.MustInstantiate(ctx, rt)
+
+	_, err = rt.NewHostModuleBuilder("env").
+		NewFunctionBuilder().
+		WithFunc(func(ctx context.Context, m api.Module, outPtr, maxLen uint32) uint32 {
+			msg := []byte("hello")
+			if uint32(len(msg)) > maxLen || !m.Memory().Write(outPtr, msg) {
+				return 0
+			}
+			return uint32(len(msg))
+		}).
+		Export("host_hello").
+		Instantiate(ctx)
+	check(err)
 
 	rustLibBytes, err := os.ReadFile(rustLibPath)
 	check(err)

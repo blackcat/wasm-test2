@@ -6,8 +6,19 @@ extern "C" {
     fn add(a: i32, b: i32) -> i32;
 }
 
+#[link(wasm_import_module = "env")]
+extern "C" {
+    fn host_hello(out_ptr: *mut u8, max_len: i32) -> i32;
+}
+
 fn host_add(a: i32, b: i32) -> i32 {
     unsafe { add(a, b) }
+}
+
+fn host_hello_py() -> String {
+    let mut buf = [0u8; 64];
+    let len = unsafe { host_hello(buf.as_mut_ptr(), buf.len() as i32) } as usize;
+    String::from_utf8_lossy(&buf[..len]).into_owned()
 }
 
 const PY_SRC: &str = include_str!("script.py");
@@ -31,6 +42,11 @@ fn init() -> Embedded {
             scope.globals.set_item(
                 "add",
                 vm.new_function("add", host_add).into(),
+                vm,
+            )?;
+            scope.globals.set_item(
+                "host_hello",
+                vm.new_function("host_hello", host_hello_py).into(),
                 vm,
             )?;
             let code = vm
